@@ -1,0 +1,40 @@
+{
+  "name": "open-research",
+  "version": "1.0.0",
+  "description": "Open-source, local-first multi-mode research workspace with live citations, file uploads, task scheduling, and connectors.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "krishan3690kk-arch",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/krishan3690kk-arch/open-research.git"
+  },
+  "homepage": "https://github.com/krishan3690kk-arch/open-research",
+  "bugs": {
+    "url": "https://github.com/krishan3690kk-arch/open-research/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "node server/index.js",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "npm start --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "package:portable": "powershell -ExecutionPolicy Bypass -File scripts/build-release.ps1",
+    "package:desktop": "npm install --prefix electron && npm run dist --prefix electron"
+  },
+  "keywords": [
+    "research",
+    "ai-research",
+    "citations",
+    "academic",
+    "fact-check",
+    "local-first",
+    "perplexity-alternative",
+    "open-source"
+  ]
+}

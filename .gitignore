@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+electron/node_modules/
+
+# Build outputs
+client/dist/
+dist-release/
+electron/dist/
+
+# Runtime data & user uploads
+server/data/db.json
+server/data/settings.json
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp

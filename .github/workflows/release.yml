@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number (without leading v)'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-portable:
+    name: Build Portable Release Zip
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          elif [[ -n "${{ github.event.inputs.version }}" ]]; then
+            VER="${{ github.event.inputs.version }}"
+          else
+            VER="$(node -p "require('./package.json').version")"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+          echo "zip=OpenResearch-v${VER}-portable.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Install client dependencies & build UI
+        working-directory: client
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+          npm run build
+
+      - name: Stage portable package
+        shell: bash
+        run: |
+          PKG="OpenResearch-v${{ steps.version.outputs.version }}-portable"
+          mkdir -p "dist-release/${PKG}/client" "dist-release/${PKG}/server/data" "dist-release/${PKG}/server/uploads"
+          cp -r client/dist "dist-release/${PKG}/client/dist"
+          rsync -a \
+            --exclude 'node_modules' \
+            --exclude 'data' \
+            --exclude 'uploads' \
+            --exclude '.env' \
+            --exclude '*.log' \
+            server/ "dist-release/${PKG}/server/"
+          cp Start-OpenResearch.bat Start-OpenResearch.sh README.md LICENSE "dist-release/${PKG}/"
+          chmod +x "dist-release/${PKG}/Start-OpenResearch.sh"
+          cd "dist-release/${PKG}"
+          zip -r "../${{ steps.version.outputs.zip }}" .
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.zip }}
+          path: dist-release/${{ steps.version.outputs.zip }}
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-release/${{ steps.version.outputs.zip }}
+          generate_release_notes: true
